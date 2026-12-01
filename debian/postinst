@@ -19,22 +19,33 @@ fi
 USER_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
 [ -z "$USER_HOME" ] && exit 0
 
-# 尝试常见桌面目录名（麒麟为「桌面」，部分环境为 Desktop）
-for D in "桌面" "Desktop"; do
-    DESKTOP_DIR="$USER_HOME/$D"
-    if [ -d "$DESKTOP_DIR" ]; then
-        cp "$DESKTOP_SRC" "$DESKTOP_DIR/kylin-ops-tool.desktop"
-        chown "$TARGET_USER":"$TARGET_USER" "$DESKTOP_DIR/kylin-ops-tool.desktop"
-        chmod 755 "$DESKTOP_DIR/kylin-ops-tool.desktop"
+# 优先用 xdg-user-dir 获取真实桌面目录（麒麟为「桌面」，用户可能自定义）
+DESKTOP_DIR="$(runuser -u "$TARGET_USER" -- xdg-user-dir DESKTOP 2>/dev/null || true)"
 
-        # 标记为可信（GNOME/MATE 桌面需 gio 元数据，失败不阻塞安装）
-        if command -v gio >/dev/null 2>&1; then
-            runuser -u "$TARGET_USER" -- gio set \
-                "$DESKTOP_DIR/kylin-ops-tool.desktop" \
-                metadata::trusted true 2>/dev/null || true
+# 回退：常见桌面目录名
+if [ -z "$DESKTOP_DIR" ] || [ ! -d "$DESKTOP_DIR" ]; then
+    for D in "桌面" "Desktop"; do
+        if [ -d "$USER_HOME/$D" ]; then
+            DESKTOP_DIR="$USER_HOME/$D"
+            break
         fi
-        break
-    fi
-done
+    done
+fi
+
+if [ -z "$DESKTOP_DIR" ] || [ ! -d "$DESKTOP_DIR" ]; then
+    exit 0
+fi
+
+# 复制快捷方式到桌面
+cp "$DESKTOP_SRC" "$DESKTOP_DIR/kylin-ops-tool.desktop"
+chown "$TARGET_USER":"$TARGET_USER" "$DESKTOP_DIR/kylin-ops-tool.desktop"
+chmod 755 "$DESKTOP_DIR/kylin-ops-tool.desktop"
+
+# 标记为可信（麒麟桌面未标可信会显示为不可执行；失败不阻塞安装）
+if command -v gio >/dev/null 2>&1; then
+    runuser -u "$TARGET_USER" -- gio set \
+        "$DESKTOP_DIR/kylin-ops-tool.desktop" \
+        metadata::trusted true 2>/dev/null || true
+fi
 
 exit 0

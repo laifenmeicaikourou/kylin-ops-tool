@@ -175,30 +175,17 @@ def get_disk_info():
 
 
 def get_memory_hardware():
-    """获取物理内存条信息（需 root，可能失败）。"""
-    result = run_readonly(["dmidecode", "-t", "memory"])
-    if not result.ok:
-        return {"error": "读取内存硬件信息需要管理员权限"}
+    """获取物理内存总容量（用 free 命令，无需管理员权限）。
 
-    # 简单提取总条数与总容量
-    total_size = 0
-    count = 0
-    for line in result.stdout.splitlines():
-        line = line.strip()
-        if "Size:" in line and "No Module" not in line:
-            # 形如 "Size: 8 GB" 或 "Size: 8192 MB"
-            size_str = line.split(":", 1)[-1].strip()
-            import re
-            m = re.search(r"(\d+)\s*(GB|MB)", size_str)
-            if m:
-                val = int(m.group(1))
-                unit = m.group(2)
-                if unit == "GB":
-                    total_size += val
-                elif unit == "MB":
-                    total_size += val // 1024
-                count += 1
-    return {"count": count, "total_gb": total_size}
+    返回：
+        dict，含 {total: str}，如 {"total": "15Gi"}。
+        free 命令普通用户即可执行，不依赖 root。
+    """
+    mem = get_memory_usage()
+    if not mem:
+        return {}
+    total = mem.get("total", "")
+    return {"total": total} if total else {}
 
 
 def get_hardware_info():

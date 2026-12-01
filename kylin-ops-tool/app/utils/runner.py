@@ -43,13 +43,14 @@ class CommandResult(object):
         )
 
 
-def run(command, timeout=30, shell=False):
+def run(command, timeout=30, shell=False, input_text=None):
     """执行一条命令，返回 CommandResult。
 
     参数：
         command: list（推荐，如 ["df", "-h"]）或 str（须配合 shell=True）
         timeout: 超时秒数，超时抛出 subprocess.TimeoutExpired
         shell:   是否走 shell 解释（默认 False，更安全）
+        input_text: 写入子进程 stdin 的文本（如给 sudo -S 传密码）
 
     返回：
         CommandResult
@@ -65,6 +66,7 @@ def run(command, timeout=30, shell=False):
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             timeout=timeout,
+            input=input_text.encode("utf-8") if input_text is not None else None,
         )
         stdout = proc.stdout.decode("utf-8", errors="replace")
         stderr = proc.stderr.decode("utf-8", errors="replace")
