@@ -40,8 +40,8 @@ class LicenseInfoPage(QWidget):
         scroll.setWidget(container)
 
         outer = QVBoxLayout(container)
-        outer.setContentsMargins(28, 24, 28, 24)
-        outer.setSpacing(16)
+        outer.setContentsMargins(32, 28, 32, 28)
+        outer.setSpacing(18)
 
         # 标题
         header = QHBoxLayout()
@@ -64,25 +64,33 @@ class LicenseInfoPage(QWidget):
         header.addWidget(self.refresh_btn)
         outer.addLayout(header)
 
-        # 信息展示区（用卡片式分行展示）
+        # 信息展示区（卡片）
+        info_card = QFrame()
+        info_card.setObjectName("card")
+        info_layout = QVBoxLayout(info_card)
+        info_layout.setContentsMargins(20, 16, 20, 16)
+        info_layout.setSpacing(10)
+
         self.info_label = QLabel("检测中……")
         self.info_label.setObjectName("pageSubTitle")
         self.info_label.setWordWrap(True)
         self.info_label.setTextFormat(Qt.RichText)
-        outer.addWidget(self.info_label)
+        info_layout.addWidget(self.info_label)
 
         # 到期提醒（醒目提示）
         self.expiry_label = QLabel("")
         self.expiry_label.setWordWrap(True)
         self.expiry_label.setTextFormat(Qt.RichText)
-        outer.addWidget(self.expiry_label)
+        info_layout.addWidget(self.expiry_label)
+
+        outer.addWidget(info_card)
 
         # 按钮区
         btn_row = QHBoxLayout()
         btn_row.setSpacing(12)
 
         self.btn_register = QPushButton("查看注册码（需授权）")
-        self.btn_register.setObjectName("commonBtn")
+        self.btn_register.setObjectName("primaryBtn")
         self.btn_register.setCursor(Qt.PointingHandCursor)
         self.btn_register.clicked.connect(self._on_register)
 
@@ -93,6 +101,7 @@ class LicenseInfoPage(QWidget):
 
         btn_row.addWidget(self.btn_register)
         btn_row.addWidget(self.btn_diagnose)
+        btn_row.addStretch(1)
         outer.addLayout(btn_row)
 
         outer.addStretch(1)

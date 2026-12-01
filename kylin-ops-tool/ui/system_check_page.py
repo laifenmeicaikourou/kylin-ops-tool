@@ -43,8 +43,8 @@ class SystemCheckPage(QWidget):
         scroll.setWidget(container)
 
         outer = QVBoxLayout(container)
-        outer.setContentsMargins(28, 24, 28, 24)
-        outer.setSpacing(16)
+        outer.setContentsMargins(32, 28, 32, 28)
+        outer.setSpacing(18)
 
         # 标题 + 刷新按钮
         header = QHBoxLayout()
@@ -93,6 +93,9 @@ class SystemCheckPage(QWidget):
         table.verticalHeader().setVisible(False)
         table.setEditTriggers(QTableWidget.NoEditTriggers)
         table.setSelectionBehavior(QTableWidget.SelectRows)
+        table.setAlternatingRowColors(True)
+        table.setShowGrid(False)
+        table.setMinimumHeight(220)
         return table
 
     def _build_disk_tab(self):

@@ -18,10 +18,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QButtonGroup,
     QStackedWidget,
-    QSizePolicy,
 )
-
-from app.theme import COLOR_PRIMARY, COLOR_TEXT_SUB
 
 # 导航项定义：(标识 key, 显示名)
 # 顺序严格遵循设计文档：首页 + 系统体检、软件包修复、授权信息、垃圾清理、
@@ -46,8 +43,9 @@ class MainWindow(QMainWindow):
         super(MainWindow, self).__init__()
         self.setWindowTitle("麒麟运维工具")
         self.resize(1080, 700)
+        self.setMinimumSize(960, 620)
 
-        self._pages = {}       # key -> QWidget 页面
+        self._pages = {}        # key -> QWidget 页面
         self._nav_buttons = {}  # key -> QPushButton
 
         self._build_ui()
@@ -62,7 +60,7 @@ class MainWindow(QMainWindow):
 
         # 左侧侧边栏
         sidebar = self._build_sidebar()
-        sidebar.setFixedWidth(200)
+        sidebar.setFixedWidth(210)
 
         # 右侧内容区
         self.stack = QStackedWidget()
@@ -77,12 +75,12 @@ class MainWindow(QMainWindow):
 
         layout = QVBoxLayout(sidebar)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(2)
+        layout.setSpacing(0)
 
         # 标题区
         title = QLabel("麒麟运维工具")
         title.setObjectName("appTitle")
-        subtitle = QLabel("麒麟管家补充增强版")
+        subtitle = QLabel("系统问题修复助手")
         subtitle.setObjectName("appSubTitle")
         layout.addWidget(title)
         layout.addWidget(subtitle)
@@ -91,12 +89,18 @@ class MainWindow(QMainWindow):
         self.nav_group = QButtonGroup(self)
         self.nav_group.setExclusive(True)
 
-        for key, name in NAV_ITEMS:
+        for index, (key, name) in enumerate(NAV_ITEMS):
+            # 「首页」单独一组，其余 8 模块为另一组，中间加分组标题
+            if index == 1:
+                section = QLabel("功能模块")
+                section.setObjectName("navSection")
+                layout.addWidget(section)
+
             btn = QPushButton(name)
             btn.setObjectName("navBtn")
             btn.setCheckable(True)
             btn.setCursor(Qt.PointingHandCursor)
-            btn.clicked.connect(lambda checked=False, k=key: self._switch_page(k))
+            btn.clicked.connect(lambda checked=False, k=key: self.show_page(k))
             self.nav_group.addButton(btn)
             self._nav_buttons[key] = btn
             layout.addWidget(btn)
@@ -111,6 +115,10 @@ class MainWindow(QMainWindow):
 
         return sidebar
 
+    # ------------------------------------------------------------------
+    # 页面注册与切换
+    # ------------------------------------------------------------------
+
     def register_page(self, key, page):
         """注册一个页面到内容区，并加入 QStackedWidget。
 
@@ -119,14 +127,20 @@ class MainWindow(QMainWindow):
         self._pages[key] = page
         self.stack.addWidget(page)
 
+    def show_page(self, key):
+        """切换内容区页面（公开方法，供首页快捷入口等调用）。
+
+        会同步更新侧边栏按钮的选中状态。
+        """
+        page = self._pages.get(key)
+        if page is None:
+            return
+        self.stack.setCurrentWidget(page)
+
+        # 同步导航按钮选中态
+        for k, btn in self._nav_buttons.items():
+            btn.setChecked(k == key)
+
     def show_home(self):
         """页面注册完成后，切回首页（默认首页）。"""
-        if "home" in self._pages:
-            self._nav_buttons["home"].setChecked(True)
-            self.stack.setCurrentWidget(self._pages["home"])
-
-    def _switch_page(self, key):
-        """切换内容区页面。"""
-        page = self._pages.get(key)
-        if page is not None:
-            self.stack.setCurrentWidget(page)
+        self.show_page("home")

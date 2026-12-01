@@ -20,7 +20,6 @@ from PySide6.QtWidgets import (
     QTextEdit,
 )
 
-from app.theme import COLOR_TEXT_SUB, COLOR_SUCCESS, COLOR_DANGER, COLOR_WARNING
 from modules import package_fix as pf
 
 
@@ -41,8 +40,8 @@ class PackageFixPage(QWidget):
         scroll.setWidget(container)
 
         outer = QVBoxLayout(container)
-        outer.setContentsMargins(28, 24, 28, 24)
-        outer.setSpacing(16)
+        outer.setContentsMargins(32, 28, 32, 28)
+        outer.setSpacing(18)
 
         # 标题
         header = QHBoxLayout()
@@ -65,46 +64,70 @@ class PackageFixPage(QWidget):
         header.addWidget(self.refresh_btn)
         outer.addLayout(header)
 
-        # 检测结果区
-        self.status_label = QLabel("检测中……")
-        self.status_label.setObjectName("pageSubTitle")
-        self.status_label.setWordWrap(True)
-        outer.addWidget(self.status_label)
+        # 检测结果卡片
+        status_card = QFrame()
+        status_card.setObjectName("card")
+        status_layout = QVBoxLayout(status_card)
+        status_layout.setContentsMargins(20, 16, 20, 16)
+        status_layout.setSpacing(10)
+
+        status_title = QLabel("检测结果")
+        status_title.setObjectName("sectionTitle")
+        status_layout.addWidget(status_title)
+
+        self.status_dpkg = QLabel("检测中……")
+        self.status_dpkg.setObjectName("statusGood")
+        self.status_lock = QLabel("检测中……")
+        self.status_lock.setObjectName("statusGood")
+        self.status_sources = QLabel("检测中……")
+        self.status_sources.setObjectName("statusGood")
+
+        status_layout.addWidget(self.status_dpkg)
+        status_layout.addWidget(self.status_lock)
+        status_layout.addWidget(self.status_sources)
+        outer.addWidget(status_card)
+
+        # 操作提示
+        self.op_label = QLabel("")
+        self.op_label.setObjectName("pageSubTitle")
+        self.op_label.setWordWrap(True)
+        outer.addWidget(self.op_label)
 
         # 详情输出框
         self.detail_text = QTextEdit()
         self.detail_text.setReadOnly(True)
-        self.detail_text.setMinimumHeight(180)
+        self.detail_text.setMinimumHeight(160)
         outer.addWidget(self.detail_text)
 
         # 修复按钮区
         btn_row = QHBoxLayout()
         btn_row.setSpacing(12)
 
-        self.btn_dpkg = QPushButton("修复 dpkg 依赖中断")
+        self.btn_apt = QPushButton("一键修复（三板斧）")
+        self.btn_apt.setObjectName("primaryBtn")
+        self.btn_apt.setCursor(Qt.PointingHandCursor)
+        self.btn_apt.clicked.connect(self._on_fix_apt)
+
+        self.btn_dpkg = QPushButton("修复 dpkg 中断")
         self.btn_dpkg.setObjectName("commonBtn")
         self.btn_dpkg.setCursor(Qt.PointingHandCursor)
         self.btn_dpkg.clicked.connect(self._on_fix_dpkg)
 
-        self.btn_apt = QPushButton("一键修复（三板斧）")
-        self.btn_apt.setObjectName("commonBtn")
-        self.btn_apt.setCursor(Qt.PointingHandCursor)
-        self.btn_apt.clicked.connect(self._on_fix_apt)
-
-        self.btn_update = QPushButton("刷新软件源（诊断源可用性）")
+        self.btn_update = QPushButton("刷新软件源")
         self.btn_update.setObjectName("commonBtn")
         self.btn_update.setCursor(Qt.PointingHandCursor)
         self.btn_update.clicked.connect(self._on_fix_update)
 
-        btn_row.addWidget(self.btn_dpkg)
         btn_row.addWidget(self.btn_apt)
+        btn_row.addWidget(self.btn_dpkg)
         btn_row.addWidget(self.btn_update)
+        btn_row.addStretch(1)
         outer.addLayout(btn_row)
 
         # 风险提示
         warning = QLabel("提示：以上修复操作均需管理员权限，执行前会再次确认。"
                          "修复操作会改动系统软件包，请确认数据已备份。")
-        warning.setObjectName("pageSubTitle")
+        warning.setObjectName("hintText")
         warning.setWordWrap(True)
         outer.addWidget(warning)
 
@@ -120,8 +143,15 @@ class PackageFixPage(QWidget):
 
     def refresh(self):
         """重新检测并刷新结果。"""
-        self._check_result = {}
         self._do_detect()
+
+    def _set_status(self, label, ok, text):
+        """设置状态标签的样式与文字。"""
+        label.setText(text)
+        label.setObjectName("statusGood" if ok else "statusWarn")
+        # 重新应用样式
+        label.style().unpolish(label)
+        label.style().polish(label)
 
     def _do_detect(self):
         broken = pf.check_dpkg_broken()
@@ -134,38 +164,39 @@ class PackageFixPage(QWidget):
             "sources": sources,
         }
 
-        # 组装状态文字
-        lines = []
+        # dpkg 状态
         if broken["broken"]:
-            lines.append("⚠ dpkg 存在依赖中断，共 {} 项，建议修复".format(len(broken["details"])))
+            self._set_status(self.status_dpkg, False,
+                             "⚠ dpkg 存在依赖中断，共 {} 项，建议修复".format(
+                                 len(broken["details"])))
         else:
-            lines.append("✓ dpkg 依赖正常，无中断")
+            self._set_status(self.status_dpkg, True,
+                             "✓ dpkg 依赖正常，无中断")
 
+        # 锁状态
         if lock["locked"]:
-            lines.append("⚠ 软件包管理存在锁占用：{}".format(", ".join(lock["locks"])))
+            self._set_status(self.status_lock, False,
+                             "⚠ 软件包管理存在锁占用：{}".format(
+                                 ", ".join(lock["locks"])))
         else:
-            lines.append("✓ 软件包管理无锁占用")
+            self._set_status(self.status_lock, True,
+                             "✓ 软件包管理无锁占用")
 
+        # 软件源状态
         if sources["has_sources"]:
-            lines.append("✓ 已配置软件源，共 {} 条".format(len(sources["sources"])))
+            self._set_status(self.status_sources, True,
+                             "✓ 已配置软件源，共 {} 条".format(
+                                 len(sources["sources"])))
         else:
-            lines.append("⚠ 未检测到软件源配置")
-
-        self.status_label.setText("\n".join(lines))
+            self._set_status(self.status_sources, False,
+                             "⚠ 未检测到软件源配置")
 
         # 详情输出
-        detail_lines = []
-        detail_lines.append("===== dpkg 中断详情 =====")
-        if broken["details"]:
-            detail_lines.extend(broken["details"])
-        else:
-            detail_lines.append("（无）")
+        detail_lines = ["===== dpkg 中断详情 ====="]
+        detail_lines.extend(broken["details"] if broken["details"] else ["（无）"])
         detail_lines.append("")
         detail_lines.append("===== 软件源配置 =====")
-        if sources["sources"]:
-            detail_lines.extend(sources["sources"])
-        else:
-            detail_lines.append("（无）")
+        detail_lines.extend(sources["sources"] if sources["sources"] else ["（无）"])
         self.detail_text.setPlainText("\n".join(detail_lines))
 
     # ------------------------------------------------------------------
@@ -173,7 +204,6 @@ class PackageFixPage(QWidget):
     # ------------------------------------------------------------------
 
     def _confirm(self, title, text):
-        """弹出二次确认框，返回是否确认。"""
         reply = QMessageBox.question(
             self, title, text,
             QMessageBox.Yes | QMessageBox.No,
@@ -186,7 +216,7 @@ class PackageFixPage(QWidget):
                 "将执行命令：\n\n    dpkg --configure -a\n\n"
                 "该操作需要管理员权限，会尝试修复未配置完成的软件包。\n是否继续？"):
             return
-        self.status_label.setText("正在修复 dpkg 依赖中断……")
+        self.op_label.setText("正在修复 dpkg 依赖中断……")
         result = pf.fix_dpkg()
         self._show_fix_result("dpkg 修复", result)
 
@@ -199,7 +229,7 @@ class PackageFixPage(QWidget):
                 "    3. apt autoremove\n\n"
                 "该操作需要管理员权限，会改动系统软件包。\n是否继续？"):
             return
-        self.status_label.setText("正在执行修复三板斧……")
+        self.op_label.setText("正在执行修复三板斧……")
         steps = pf.fix_apt_three_axes()
         lines = []
         for name, result in steps:
@@ -208,7 +238,7 @@ class PackageFixPage(QWidget):
             if not result.ok:
                 lines.append("    错误：{}".format(
                     result.stderr.strip() or result.stdout.strip()))
-        self.status_label.setText("\n".join(lines))
+        self.op_label.setText("\n".join(lines))
 
     def _on_fix_update(self):
         if not self._confirm(
@@ -216,14 +246,13 @@ class PackageFixPage(QWidget):
                 "将执行命令：\n\n    apt-get update\n\n"
                 "用于刷新软件源并诊断源是否可用，需要管理员权限。\n是否继续？"):
             return
-        self.status_label.setText("正在刷新软件源……")
+        self.op_label.setText("正在刷新软件源……")
         result = pf.fix_sources_gpg()
         self._show_fix_result("软件源刷新", result)
 
     def _show_fix_result(self, name, result):
-        """展示修复结果。"""
         if result.ok:
-            self.status_label.setText("✓ {} 执行成功".format(name))
+            self.op_label.setText("✓ {} 执行成功".format(name))
         else:
-            self.status_label.setText("✗ {} 执行失败：{}".format(
+            self.op_label.setText("✗ {} 执行失败：{}".format(
                 name, result.stderr.strip() or result.stdout.strip()))

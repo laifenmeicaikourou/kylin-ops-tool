@@ -43,8 +43,8 @@ class JunkCleanPage(QWidget):
         scroll.setWidget(container)
 
         outer = QVBoxLayout(container)
-        outer.setContentsMargins(28, 24, 28, 24)
-        outer.setSpacing(16)
+        outer.setContentsMargins(32, 28, 32, 28)
+        outer.setSpacing(18)
 
         # 标题
         header = QHBoxLayout()
@@ -82,6 +82,8 @@ class JunkCleanPage(QWidget):
         self.table.verticalHeader().setVisible(False)
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.table.setSelectionMode(QAbstractItemView.NoSelection)
+        self.table.setAlternatingRowColors(True)
+        self.table.setShowGrid(False)
         self.table.setMinimumHeight(300)
         outer.addWidget(self.table)
 
@@ -90,7 +92,7 @@ class JunkCleanPage(QWidget):
         btn_row.setSpacing(12)
 
         self.btn_clean = QPushButton("清理选中项")
-        self.btn_clean.setObjectName("commonBtn")
+        self.btn_clean.setObjectName("primaryBtn")
         self.btn_clean.setCursor(Qt.PointingHandCursor)
         self.btn_clean.clicked.connect(self._on_clean)
 
@@ -113,7 +115,7 @@ class JunkCleanPage(QWidget):
         # 安全提示
         hint = QLabel("提示：清理操作会「移入回收站」，可从回收站还原；"
                       "系统级缓存（软件包、日志）需管理员权限。")
-        hint.setObjectName("pageSubTitle")
+        hint.setObjectName("hintText")
         hint.setWordWrap(True)
         outer.addWidget(hint)
 

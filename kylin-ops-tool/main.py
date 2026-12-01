@@ -29,8 +29,8 @@ def main():
 
     window = MainWindow()
 
-    # 注册首页
-    window.register_page("home", HomePage())
+    # 注册首页（传入导航回调，供快捷入口跳转）
+    window.register_page("home", HomePage(navigate=window.show_page))
 
     # 注册系统体检（真实页面）
     window.register_page("system_check", SystemCheckPage())
