@@ -273,6 +273,10 @@ QPushButton#toolBtn:pressed {
     font-size: 12px;
     color: %(text_sub)s;
 }
+#kvValue {
+    font-size: 14px;
+    color: %(text)s;
+}
 
 /* ============ 状态标签 ============ */
 #statusGood {
@@ -311,6 +315,7 @@ QHeaderView::section {
     border: none;
     border-bottom: 1px solid %(border)s;
     border-right: 1px solid %(border)s;
+    text-align: left;
 }
 QTableCornerButton::section {
     background-color: #F0F4F9;

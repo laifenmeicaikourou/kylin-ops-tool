@@ -1,152 +1,104 @@
 # -*- coding: utf-8 -*-
-"""麒麟运维工具 - 首页仪表盘页面。
+"""麒麟运维工具 - 首页（系统信息看板）。
 
-首页内容：
-- 一键体检大按钮（跳转系统体检）
-- 系统概况（4 个指标卡：系统版本 / 授权状态 / 磁盘占用 / 待处理项）
-- 常用工具快捷入口（带模块色块，点击跳转对应模块）
+首页默认加载后直接展示：
+1. 系统概况（系统版本、架构）
+2. 磁盘占用（各分区占用表格）
+3. 硬件信息（CPU、硬盘、内存）
+4. 进程信息（内存占用前 10）
+
+布局采用「卡片 + 键值对齐 + 表格」，层次清晰、阅读舒适。
 
 注意：本文件须兼容 Python 3.8。
 """
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,
-    QHBoxLayout,
     QLabel,
-    QPushButton,
     QFrame,
     QGridLayout,
     QScrollArea,
-)
-
-from app.theme import (
-    COLOR_BLUE,
-    COLOR_GREEN,
-    COLOR_ORANGE,
-    COLOR_PRIMARY,
-    COLOR_TEXT_SUB,
-    COLOR_BORDER,
-    COLOR_CARD_BG,
+    QTableWidget,
+    QTableWidgetItem,
+    QHeaderView,
 )
 
 
-# 常用工具定义：(模块 key, 名称, 描述, 色块颜色)
-TOOLS = [
-    ("system_check", "系统体检", "电脑状态怎么样？", COLOR_BLUE),
-    ("package_fix", "软件包修复", "装软件装不上？", COLOR_GREEN),
-    ("license_info", "授权信息", "系统激活了吗？", COLOR_ORANGE),
-    ("network_fix", "网络修复", "上不了网？", COLOR_BLUE),
-]
+def _section_card(title_text):
+    """创建一个「标题 + 内容容器」的卡片，返回 (card, content_layout)。"""
+    card = QFrame()
+    card.setObjectName("card")
+    layout = QVBoxLayout(card)
+    layout.setContentsMargins(20, 16, 20, 16)
+    layout.setSpacing(12)
+
+    title = QLabel(title_text)
+    title.setObjectName("sectionTitle")
+    layout.addWidget(title)
+
+    content = QVBoxLayout()
+    content.setSpacing(8)
+    layout.addLayout(content)
+
+    return card, content
 
 
-class _Card(QFrame):
-    """统一样式的卡片容器。"""
+def _kv_grid(rows):
+    """将 [(label, value), ...] 渲染为两列对齐的键值网格。
 
-    def __init__(self, parent=None):
-        super(_Card, self).__init__(parent)
-        self.setObjectName("card")
+    返回一个 QGridLayout，label 列右对齐、value 列左对齐。
+    """
+    grid = QGridLayout()
+    grid.setHorizontalSpacing(24)
+    grid.setVerticalSpacing(10)
+    grid.setColumnStretch(0, 0)
+    grid.setColumnStretch(1, 1)
 
+    for i, (label_text, value_text) in enumerate(rows):
+        label = QLabel(label_text)
+        label.setObjectName("metricLabel")
+        label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
 
-class _MetricCard(_Card):
-    """单个指标卡：上方数值、下方标签。"""
+        value = QLabel(value_text)
+        value.setObjectName("kvValue")
+        value.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        value.setTextInteractionFlags(Qt.TextSelectableByMouse)
 
-    def __init__(self, label, value, parent=None):
-        super(_MetricCard, self).__init__(parent)
+        grid.addWidget(label, i, 0)
+        grid.addWidget(value, i, 1)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(18, 16, 18, 16)
-        layout.setSpacing(4)
-
-        self.value_label = QLabel(value)
-        self.value_label.setObjectName("metricValue")
-
-        self.label_label = QLabel(label)
-        self.label_label.setObjectName("metricLabel")
-
-        layout.addWidget(self.value_label)
-        layout.addWidget(self.label_label)
-
-    def set_value(self, value):
-        self.value_label.setText(value)
+    return grid
 
 
-class _ToolCard(QFrame):
-    """常用工具入口卡片：色块 + 名称 + 描述，点击跳转。"""
-
-    clicked = Signal(str)
-
-    def __init__(self, key, name, desc, color, parent=None):
-        super(_ToolCard, self).__init__(parent)
-        self._key = key
-        self._normal_border = COLOR_BORDER
-        self._hover_border = COLOR_PRIMARY
-
-        self.setObjectName("card")
-        self.setCursor(Qt.PointingHandCursor)
-        self.setStyleSheet(
-            "#card { border: 1px solid %s; border-radius: 10px; "
-            "background-color: %s; }" % (self._normal_border, COLOR_CARD_BG))
-
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(18, 16, 18, 16)
-        layout.setSpacing(6)
-
-        # 顶部：色块圆点 + 名称
-        top = QHBoxLayout()
-        top.setSpacing(8)
-
-        dot = QLabel()
-        dot.setFixedSize(10, 10)
-        dot.setStyleSheet(
-            "background-color: %s; border-radius: 5px;" % color)
-
-        name_label = QLabel(name)
-        name_label.setObjectName("sectionTitle")
-
-        top.addWidget(dot)
-        top.addWidget(name_label)
-        top.addStretch(1)
-        layout.addLayout(top)
-
-        # 描述
-        desc_label = QLabel(desc)
-        desc_label.setObjectName("pageSubTitle")
-        layout.addWidget(desc_label)
-
-        layout.addStretch(1)
-
-    def enterEvent(self, event):
-        self.setStyleSheet(
-            "#card { border: 1px solid %s; border-radius: 10px; "
-            "background-color: %s; }" % (self._hover_border, COLOR_CARD_BG))
-        super(_ToolCard, self).enterEvent(event)
-
-    def leaveEvent(self, event):
-        self.setStyleSheet(
-            "#card { border: 1px solid %s; border-radius: 10px; "
-            "background-color: %s; }" % (self._normal_border, COLOR_CARD_BG))
-        super(_ToolCard, self).leaveEvent(event)
-
-    def mousePressEvent(self, event):
-        if event.button() == Qt.LeftButton:
-            self.clicked.emit(self._key)
-        super(_ToolCard, self).mousePressEvent(event)
+def _make_table(headers):
+    """创建统一风格表格。"""
+    table = QTableWidget()
+    table.setColumnCount(len(headers))
+    table.setHorizontalHeaderLabels(headers)
+    table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+    table.verticalHeader().setVisible(False)
+    table.setEditTriggers(QTableWidget.NoEditTriggers)
+    table.setSelectionBehavior(QTableWidget.SelectRows)
+    table.setAlternatingRowColors(True)
+    table.setShowGrid(False)
+    table.setMinimumHeight(180)
+    return table
 
 
 class HomePage(QWidget):
-    """首页仪表盘。
+    """首页信息看板。
 
     参数：
-        navigate: 回调函数，接收模块 key，用于切换页面。
+        navigate: 回调函数，接收模块 key，用于切换页面（暂保留，供后续扩展）。
     """
 
     def __init__(self, navigate=None, parent=None):
         super(HomePage, self).__init__(parent)
         self._navigate = navigate
         self._build_ui()
-        self._load_metrics()
+        self._load_data()
 
     # ------------------------------------------------------------------
     # UI 构建
@@ -167,55 +119,42 @@ class HomePage(QWidget):
         # 页面标题
         title = QLabel("首页")
         title.setObjectName("pageTitle")
-        subtitle = QLabel("欢迎使用麒麟运维工具，快速了解并修复您的系统")
+        subtitle = QLabel("系统信息一览")
         subtitle.setObjectName("pageSubTitle")
         outer.addWidget(title)
         outer.addWidget(subtitle)
 
-        # 一键体检大按钮
-        self.scan_btn = QPushButton("一键体检")
-        self.scan_btn.setObjectName("scanBtn")
-        self.scan_btn.setCursor(Qt.PointingHandCursor)
-        self.scan_btn.setMinimumHeight(76)
-        self.scan_btn.clicked.connect(self._on_scan)
-        outer.addWidget(self.scan_btn)
+        # ---- 系统概况 ----
+        overview_card, overview_layout = _section_card("系统概况")
+        self.overview_grid = _kv_grid([
+            ("系统版本", "加载中……"),
+            ("系统架构", "加载中……"),
+        ])
+        overview_layout.addLayout(self.overview_grid)
+        outer.addWidget(overview_card)
 
-        scan_hint = QLabel("扫描系统健康，一键修复常见问题")
-        scan_hint.setObjectName("pageSubTitle")
-        scan_hint.setAlignment(Qt.AlignCenter)
-        outer.addWidget(scan_hint)
+        # ---- 磁盘占用 ----
+        disk_card, disk_layout = _section_card("磁盘占用")
+        self.disk_table = _make_table(
+            ["文件系统", "容量", "已用", "可用", "占用率", "挂载点"])
+        disk_layout.addWidget(self.disk_table)
+        outer.addWidget(disk_card)
 
-        # 系统概况
-        overview_title = QLabel("系统概况")
-        overview_title.setObjectName("sectionTitle")
-        outer.addWidget(overview_title)
+        # ---- 硬件信息 ----
+        hw_card, hw_layout = _section_card("硬件信息")
+        self.hw_grid = _kv_grid([
+            ("CPU", "加载中……"),
+            ("硬盘", "加载中……"),
+            ("物理内存", "加载中……"),
+        ])
+        hw_layout.addLayout(self.hw_grid)
+        outer.addWidget(hw_card)
 
-        grid = QGridLayout()
-        grid.setSpacing(14)
-
-        self.metric_version = _MetricCard("系统版本", "—")
-        self.metric_license = _MetricCard("授权状态", "—")
-        self.metric_disk = _MetricCard("磁盘占用", "—")
-        self.metric_todo = _MetricCard("待处理项", "—")
-
-        grid.addWidget(self.metric_version, 0, 0)
-        grid.addWidget(self.metric_license, 0, 1)
-        grid.addWidget(self.metric_disk, 1, 0)
-        grid.addWidget(self.metric_todo, 1, 1)
-        outer.addLayout(grid)
-
-        # 常用工具
-        tools_title = QLabel("常用工具")
-        tools_title.setObjectName("sectionTitle")
-        outer.addWidget(tools_title)
-
-        tools_grid = QGridLayout()
-        tools_grid.setSpacing(14)
-        for i, (key, name, desc, color) in enumerate(TOOLS):
-            card = _ToolCard(key, name, desc, color)
-            card.clicked.connect(self._navigate_to)
-            tools_grid.addWidget(card, i // 2, i % 2)
-        outer.addLayout(tools_grid)
+        # ---- 进程信息 ----
+        proc_card, proc_layout = _section_card("进程信息（内存占用前 10）")
+        self.proc_table = _make_table(["用户", "PID", "内存占用%", "命令"])
+        proc_layout.addWidget(self.proc_table)
+        outer.addWidget(proc_card)
 
         outer.addStretch(1)
 
@@ -225,53 +164,108 @@ class HomePage(QWidget):
         page_layout.addWidget(scroll)
 
     # ------------------------------------------------------------------
-    # 交互
+    # 数据加载
     # ------------------------------------------------------------------
 
-    def _on_scan(self):
-        """一键体检：跳转到系统体检页面。"""
-        self._navigate_to("system_check")
+    def _load_data(self):
+        """加载系统概况、磁盘、硬件、进程数据。"""
+        self._load_overview()
+        self._load_disk()
+        self._load_hardware()
+        self._load_processes()
 
-    def _navigate_to(self, key):
-        """触发页面切换。"""
-        if self._navigate is not None:
-            self._navigate(key)
+    def _update_grid_rows(self, grid, rows):
+        """更新键值网格的内容（按 label 匹配 value 标签）。"""
+        values = dict(rows)
+        for i in range(grid.rowCount()):
+            label_item = grid.itemAtPosition(i, 0)
+            value_item = grid.itemAtPosition(i, 1)
+            if label_item and value_item:
+                label_text = label_item.widget().text()
+                if label_text in values:
+                    value_item.widget().setText(values[label_text])
 
-    # ------------------------------------------------------------------
-    # 指标卡数据
-    # ------------------------------------------------------------------
-
-    def _load_metrics(self):
-        """加载系统概况指标卡的真实数据（轻量查询，避免卡顿）。"""
-        # 系统版本
+    def _load_overview(self):
+        """加载系统概况（版本、架构）。"""
+        version = "—"
+        arch = "—"
         try:
             from modules import license_info as li
             info = li.get_serial_info()
             if "error" not in info:
                 version = "{} {}".format(
-                    info.get("milestone", ""), info.get("arch", "")).strip()
-                self.metric_version.set_value(version or "—")
+                    info.get("dist_name", "—"),
+                    info.get("milestone", "")).strip()
+                arch = info.get("arch", "—")
         except Exception:
             pass
+        self._update_grid_rows(self.overview_grid, [
+            ("系统版本", version),
+            ("系统架构", arch),
+        ])
 
-        # 授权状态
+    def _load_disk(self):
+        """加载磁盘占用表格。"""
+        disks = []
         try:
-            from modules import license_info as li
-            status = li.get_activation_status()
-            self.metric_license.set_value(
-                "已激活" if status.get("activated") else "未激活")
+            from modules import system_info as si
+            disks = si.get_disk_usage()
         except Exception:
-            pass
+            disks = []
 
-        # 磁盘占用（根分区）
+        self.disk_table.setRowCount(len(disks))
+        for row, d in enumerate(disks):
+            vals = [d["filesystem"], d["size"], d["used"],
+                    d["avail"], d["percent"], d["mount"]]
+            for col, v in enumerate(vals):
+                self.disk_table.setItem(row, col, QTableWidgetItem(v))
+
+    def _load_hardware(self):
+        """加载硬件信息（CPU、硬盘、内存）。"""
+        cpu_text = "—"
+        disk_text = "—"
+        mem_text = "—"
         try:
-            from modules import system_check as sc
-            disks = sc.get_disk_usage()
-            root = next((d for d in disks if d["mount"] == "/"), None)
-            if root:
-                self.metric_disk.set_value(root["percent"])
+            from modules import system_info as si
+            hw = si.get_hardware_info()
+
+            cpu = hw.get("cpu", {})
+            if cpu:
+                model = cpu.get("model", "—")
+                cores = cpu.get("cores", "")
+                cpu_text = "{}（{} 核）".format(model, cores) if cores else model
+
+            disks = hw.get("disks", [])
+            if disks:
+                disk_text = "，".join(
+                    "{}（{}）".format(d["name"], d["size"]) for d in disks)
+
+            mem_hw = hw.get("memory", {})
+            if "error" in mem_hw:
+                mem_text = mem_hw["error"]
+            elif mem_hw:
+                mem_text = "{} 条，共 {} GB".format(
+                    mem_hw.get("count", 0), mem_hw.get("total_gb", 0))
         except Exception:
             pass
 
-        # 待处理项（暂用占位，待一键体检汇总功能实现后回填）
-        self.metric_todo.set_value("—")
+        self._update_grid_rows(self.hw_grid, [
+            ("CPU", cpu_text),
+            ("硬盘", disk_text),
+            ("物理内存", mem_text),
+        ])
+
+    def _load_processes(self):
+        """加载内存占用前 10 的进程表格。"""
+        procs = []
+        try:
+            from modules import system_info as si
+            procs = si.get_top_processes(10)
+        except Exception:
+            procs = []
+
+        self.proc_table.setRowCount(len(procs))
+        for row, p in enumerate(procs):
+            vals = [p["user"], p["pid"], p["mem"] + "%", p["command"]]
+            for col, v in enumerate(vals):
+                self.proc_table.setItem(row, col, QTableWidgetItem(v))

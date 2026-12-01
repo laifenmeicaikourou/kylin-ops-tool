@@ -41,9 +41,8 @@ class PlaceholderPage(QWidget):
         layout.addStretch(1)
 
 
-# 8 大模块的占位页定义：(标题, 副标题)
+# 7 大模块的占位页定义：(标识 key, 标题, 副标题)
 MODULE_PLACEHOLDERS = [
-    ("system_check", "系统体检", "电脑状态怎么样？"),
     ("package_fix", "软件包修复", "装软件装不上？"),
     ("license_info", "授权信息", "系统激活了吗？"),
     ("junk_clean", "垃圾清理", "电脑变卡变满？"),
@@ -55,7 +54,7 @@ MODULE_PLACEHOLDERS = [
 
 
 def create_module_pages():
-    """创建并返回 8 个模块占位页，dict: key -> QWidget。"""
+    """创建并返回 7 个模块占位页，dict: key -> QWidget。"""
     pages = {}
     for key, title, subtitle in MODULE_PLACEHOLDERS:
         pages[key] = PlaceholderPage(title, subtitle)
