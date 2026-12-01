@@ -15,6 +15,7 @@ from app.main_window import MainWindow
 from ui.home_page import HomePage
 from ui.system_check_page import SystemCheckPage
 from ui.package_fix_page import PackageFixPage
+from ui.license_info_page import LicenseInfoPage
 from ui.placeholder_page import create_module_pages
 
 
@@ -36,9 +37,12 @@ def main():
     # 注册软件包修复（真实页面）
     window.register_page("package_fix", PackageFixPage())
 
-    # 注册其余 6 个模块占位页
+    # 注册授权信息（真实页面）
+    window.register_page("license_info", LicenseInfoPage())
+
+    # 注册其余 5 个模块占位页
     for key, page in create_module_pages().items():
-        if key in ("system_check", "package_fix"):
+        if key in ("system_check", "package_fix", "license_info"):
             continue  # 已用真实页面替换
         window.register_page(key, page)
 

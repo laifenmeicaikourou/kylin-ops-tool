@@ -23,6 +23,20 @@ class CommandResult(object):
         """是否执行成功。"""
         return self.returncode == 0
 
+    @property
+    def output(self):
+        """合并后的输出（stdout + stderr）。
+
+        麒麟部分命令把信息写到 stderr（如 kylin_activation_check），
+        解析命令输出时建议优先用 output，避免漏读。
+        """
+        parts = []
+        if self.stdout:
+            parts.append(self.stdout)
+        if self.stderr:
+            parts.append(self.stderr)
+        return "\n".join(parts).strip()
+
     def __repr__(self):
         return "CommandResult(returncode={}, stdout_len={}, stderr_len={})".format(
             self.returncode, len(self.stdout), len(self.stderr)
