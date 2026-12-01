@@ -16,7 +16,10 @@ from ui.home_page import HomePage
 from ui.package_fix_page import PackageFixPage
 from ui.license_info_page import LicenseInfoPage
 from ui.junk_clean_page import JunkCleanPage
-from ui.placeholder_page import create_module_pages
+from ui.slim_page import SlimPage
+from ui.log_inspect_page import LogInspectPage
+from ui.network_fix_page import NetworkFixPage
+from ui.update_fix_page import UpdateFixPage
 
 
 def main():
@@ -31,20 +34,26 @@ def main():
     # 注册首页（传入导航回调，供快捷入口跳转）
     window.register_page("home", HomePage(navigate=window.show_page))
 
-    # 注册软件包修复（真实页面）
+    # 注册软件包修复
     window.register_page("package_fix", PackageFixPage())
 
-    # 注册授权信息（真实页面）
+    # 注册授权信息
     window.register_page("license_info", LicenseInfoPage())
 
-    # 注册垃圾清理（真实页面）
+    # 注册垃圾清理
     window.register_page("junk_clean", JunkCleanPage())
 
-    # 注册其余 4 个模块占位页
-    for key, page in create_module_pages().items():
-        if key in ("package_fix", "license_info", "junk_clean"):
-            continue  # 已用真实页面替换
-        window.register_page(key, page)
+    # 注册系统瘦身
+    window.register_page("slim", SlimPage())
+
+    # 注册日志与巡检
+    window.register_page("log_inspect", LogInspectPage())
+
+    # 注册网络修复
+    window.register_page("network_fix", NetworkFixPage())
+
+    # 注册更新修复
+    window.register_page("update_fix", UpdateFixPage())
 
     # 默认显示首页
     window.show_home()
