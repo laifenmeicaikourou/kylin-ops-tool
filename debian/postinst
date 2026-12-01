@@ -1,0 +1,40 @@
+#!/bin/bash
+# 麒麟运维工具 - 安装后脚本（postinst）
+# 用途：安装时自动在用户桌面创建快捷方式
+
+set -e
+
+DESKTOP_SRC="/usr/share/applications/kylin-ops-tool.desktop"
+
+# 获取执行安装的用户：
+# 1. 优先 $SUDO_USER（sudo 安装时）
+# 2. 回退 logname（root 直接登录安装时）
+TARGET_USER="${SUDO_USER:-$(logname 2>/dev/null || true)}"
+
+if [ -z "$TARGET_USER" ] || [ "$TARGET_USER" = "root" ]; then
+    # 无法确定目标普通用户，跳过桌面快捷方式创建
+    exit 0
+fi
+
+USER_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
+[ -z "$USER_HOME" ] && exit 0
+
+# 尝试常见桌面目录名（麒麟为「桌面」，部分环境为 Desktop）
+for D in "桌面" "Desktop"; do
+    DESKTOP_DIR="$USER_HOME/$D"
+    if [ -d "$DESKTOP_DIR" ]; then
+        cp "$DESKTOP_SRC" "$DESKTOP_DIR/kylin-ops-tool.desktop"
+        chown "$TARGET_USER":"$TARGET_USER" "$DESKTOP_DIR/kylin-ops-tool.desktop"
+        chmod 755 "$DESKTOP_DIR/kylin-ops-tool.desktop"
+
+        # 标记为可信（GNOME/MATE 桌面需 gio 元数据，失败不阻塞安装）
+        if command -v gio >/dev/null 2>&1; then
+            runuser -u "$TARGET_USER" -- gio set \
+                "$DESKTOP_DIR/kylin-ops-tool.desktop" \
+                metadata::trusted true 2>/dev/null || true
+        fi
+        break
+    fi
+done
+
+exit 0
