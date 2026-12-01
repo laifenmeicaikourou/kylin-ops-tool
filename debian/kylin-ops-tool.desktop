@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0.0
+Name=麒麟运维工具
+Name[zh_CN]=麒麟运维工具
+Comment=银河麒麟桌面系统问题修复工具
+Comment[zh_CN]=银河麒麟桌面系统问题修复工具
+Exec=/opt/kylin-ops-tool/kylin-ops-tool
+Icon=/opt/kylin-ops-tool/kylin-ops-tool.png
+Terminal=false
+Type=Application
+Categories=System;Utility;
+StartupNotify=true

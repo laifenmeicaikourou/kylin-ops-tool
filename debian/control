@@ -1,0 +1,13 @@
+Package: kylin-ops-tool
+Version: 1.0.0
+Section: utils
+Priority: optional
+Architecture: amd64
+Maintainer: birunlin <birunlin2@163.com>
+Installed-Size: 200000
+Depends: libc6, libxcb-cursor0, libgl1, libegl1, libxkbcommon0, libxkbcommon-x11-0, libdbus-1-3, libfontconfig1, libfreetype6
+Description: 麒麟运维工具 - 银河麒麟桌面系统问题修复工具
+ 面向银河麒麟桌面操作系统的系统问题修复工具（类电脑管家）。
+ 覆盖系统体检、软件包修复、授权信息、垃圾清理、系统瘦身、
+ 日志与巡检、网络修复、更新修复八大模块。
+ 开箱即用，无需登录。
