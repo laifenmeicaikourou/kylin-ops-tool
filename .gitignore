@@ -1,0 +1,24 @@
+# Python 缓存与编译产物
+__pycache__/
+*.py[cod]
+*$py.class
+
+# 虚拟环境
+.venv/
+.venv38/
+venv/
+
+# 打包产物
+build/
+dist/
+*.spec
+*.deb
+
+# 系统与编辑器
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# 日志
+*.log
