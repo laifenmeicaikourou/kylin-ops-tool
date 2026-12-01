@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QApplication
 from app.theme import apply_theme
 from app.main_window import MainWindow
 from ui.home_page import HomePage
+from ui.system_check_page import SystemCheckPage
 from ui.placeholder_page import create_module_pages
 
 
@@ -28,8 +29,13 @@ def main():
     # 注册首页
     window.register_page("home", HomePage())
 
-    # 注册 8 大模块占位页
+    # 注册系统体检（真实页面）
+    window.register_page("system_check", SystemCheckPage())
+
+    # 注册其余 7 个模块占位页
     for key, page in create_module_pages().items():
+        if key == "system_check":
+            continue  # 已用真实页面替换
         window.register_page(key, page)
 
     # 默认显示首页
